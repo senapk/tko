@@ -12,12 +12,15 @@ from tko.config.settings import Settings
 from tko.enums.diff_mode import DiffMode
 from tko.game.task import Task
 from tko.repository.repository import Repository
+from tko.repository.git_cache import GitCache
 from tko.repository.repository_config import RepositoryLoader
 from tko.repository.remote import Source
 from tko.repository.source_actions import SourceActions
 from tko.repository.task_data_format import FORMAT_BYTES, FORMAT_FILE
 from tko.util.console import Console
 from tko.util.param import Param
+from tko.util.git_hub_url import GitHubUrl
+from _pytest.monkeypatch import MonkeyPatch
 
 
 def workspace(root: Path) -> Path:
@@ -378,23 +381,35 @@ def test_config_source_uses_selected_repository(tmp_path: Path) -> None:
     assert not (tmp_path / ".tko").exists()
 
 
-def test_config_profile_uses_selected_repository(tmp_path: Path) -> None:
+def test_config_profile_uses_selected_repository(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
     repo_dir: Path = tmp_path / "repo"
     workspace(repo_dir)
-    profile: Path = repo_dir / "profile.toml"
-    profile.write_text(
-        'version = "0.1"\nname = "Local profile"\nauthoring_source = "course"\n'
-        'language = "py"\n[sources.course]\nuri = "README.md"\n', encoding="utf-8",
+    teacher_config: Path = tmp_path / "teacher" / ".tko" / "repository.toml"
+    teacher_config.parent.mkdir(parents=True)
+    teacher_config.write_text(
+        'version = "0.3"\n[profile]\nname = "Teacher"\nauthoring_source = "course"\n'
+        'language = "py"\n[profile.sources.course]\nuri = "README.md"\n', encoding="utf-8",
     )
-    linked: Result = invoke(tmp_path, ["-C", str(repo_dir), "repo", "profile", "link", "profile.toml"])
+    (teacher_config.parent.parent / "README.md").write_text("# Teacher\n", encoding="utf-8")
+
+    def fake_git_config(self: GitCache, url: GitHubUrl, load_git: bool = False) -> tuple[Path, bool]:
+        _ = (self, load_git)
+        assert url.relative_path == ".tko/repository.toml"
+        return teacher_config, True
+
+    monkeypatch.setattr(GitCache, "git_hub_url_to_path", fake_git_config)
+    teacher_url = "https://github.com/example/course"
+    linked: Result = invoke(tmp_path, ["-C", str(repo_dir), "repo", "profile", "link", teacher_url])
     assert linked.exit_code == 0, linked.output
     loaded: Repository = Repository(repo_dir, RunSettings(), None, recursive_search=False)
     RepositoryLoader(loaded).load()
     assert loaded.data.link is not None
-    assert loaded.data.link.uri == profile.as_posix()
+    assert loaded.data.link.uri == teacher_url
+    assert loaded.data.authoring_source == "labs"
+    assert "prof" in loaded.sources
     status: Result = invoke(tmp_path, ["-C", str(repo_dir), "repo", "profile", "status"])
     assert status.exit_code == 0, status.output
-    profile.write_text(profile.read_text().replace('language = "py"', 'language = "java"'))
+    teacher_config.write_text(teacher_config.read_text().replace('language = "py"', 'language = "java"'))
     updated: Result = invoke(tmp_path, ["-C", str(repo_dir), "repo", "profile", "update"])
     assert updated.exit_code == 0, updated.output
     RepositoryLoader(loaded).load()

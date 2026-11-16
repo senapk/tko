@@ -87,7 +87,11 @@ class SourceResolver:
             ghu = GitHubUrl.parse(source.path_or_url)
             if ghu is None or ghu.relative_path is None:
                 return Path(), False
-            folder, found = self.git_cache.get_repository_dir(ghu.repository_url, load_git=load_git)
+            branch = ghu.branch if ghu.branch not in (None, "main") else None
+            if branch is None:
+                folder, found = self.git_cache.get_repository_dir(ghu.repository_url, load_git=load_git)
+            else:
+                folder, found = self.git_cache.get_repository_dir(ghu.repository_url, load_git=load_git, branch=branch)
             cached_index = folder / ghu.relative_path
             snapshot = self.materialized_index_file(source)
             if found and cached_index.exists():

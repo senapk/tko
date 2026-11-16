@@ -101,6 +101,8 @@ class RepositoryStarter:
             loaded = LinkedProfileService(repo).load(self.profile_uri, force_git_update=True)
             LinkedProfileService(repo).apply_loaded(loaded)
             self.language = repo.data.lang
+            if not self.language:
+                self.language = LanguageSetter.check_prog_lang_in_text_mode(self.settings, self.repo, selected=self.language)
         else:
             self.language = LanguageSetter.check_prog_lang_in_text_mode(self.settings, self.repo, selected=self.language)
         Console.print(_REPO_STARTER_LANGUAGE_SET.t().format(language=self.language))

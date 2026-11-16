@@ -17,6 +17,7 @@ app = typer.Typer(help="Manage linked profile")
 _PROFILE_NOT_LINKED = Msg.text(pt="Workspace não vinculado", en="Workspace is not linked")
 _PROFILE_LINKED = Msg.text(pt="Perfil vinculado: {uri}", en="Linked profile: {uri}")
 _PROFILE_UPDATED = Msg.text(pt="Perfil atualizado", en="Profile updated")
+_PROFILE_UPDATE_FAILED = Msg.text(pt="Não foi possível atualizar o perfil", en="Could not update profile")
 _PROFILE_UNLINKED = Msg.text(pt="Perfil desvinculado", en="Profile unlinked")
 _PROFILE_STATUS = Msg.text(
     pt="Profile: {name}\nURI: {uri}\nRevision: {revision}\nLast update: {updated_at}\nNext check: {next_check}\nStatus: {status}",
@@ -24,8 +25,8 @@ _PROFILE_STATUS = Msg.text(
 )
 
 
-@app.command("link", help="Link this workspace to a profile URI")
-def profile_link(ctx: typer.Context, uri: str = typer.Argument(..., help="Profile URI")):
+@app.command("link", help="Link this workspace to a professor's TKO repository")
+def profile_link(ctx: typer.Context, uri: str = typer.Argument(..., help="Professor repository GitHub URL")):
     settings: Settings = ctx.obj
     repo, _ = load_repo(settings.rs)
     if repo is None:
@@ -63,7 +64,7 @@ def profile_status(ctx: typer.Context):
 
 
 @app.command("update", help="Force linked profile update")
-def profile_update(ctx: typer.Context):
+def profile_update(ctx: typer.Context) -> None:
     settings: Settings = ctx.obj
     repo, _ = load_repo(settings.rs)
     if repo is None:
@@ -71,8 +72,10 @@ def profile_update(ctx: typer.Context):
     if not repo.data.is_linked:
         Console.print(_PROFILE_NOT_LINKED.t())
         return
-    if LinkedProfileService(repo).refresh_if_due(force=True):
-        RepositoryLoader(repo).save(force=True)
+    if not LinkedProfileService(repo).refresh_if_due(force=True):
+        Console.print(_PROFILE_UPDATE_FAILED.t())
+        raise typer.Exit(1)
+    RepositoryLoader(repo).save(force=True)
     Console.print(_PROFILE_UPDATED.t())
 
 

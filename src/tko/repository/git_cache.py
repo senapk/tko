@@ -121,9 +121,9 @@ class GitCache:
             exist_ok=True,
         )
 
-    def _repo_dir(self, url: str) -> Path:
+    def _repo_dir(self, url: str, branch: str | None = None) -> Path:
         digest = hashlib.blake2b(
-            url.encode(),
+            (url if branch is None else f"{url}#branch={branch}").encode(),
             digest_size=16,
         ).hexdigest()
 
@@ -141,13 +141,15 @@ class GitCache:
     def _is_valid_repo(self, repo: Path) -> bool:
         return (repo / ".git").exists()
 
-    def _clone( self, url: str, path: Path, ) -> GitResult:
+    def _clone( self, url: str, path: Path, branch: str | None = None ) -> GitResult:
         result = self.git_fn(
             "clone",
             "--depth",
             "1",
             "--filter=blob:none",
             "--no-single-branch",
+            "--branch",
+            branch or "main",
             url,
             str(path),
         )
@@ -162,7 +164,7 @@ class GitCache:
 
         return result
 
-    def _update( self, repo: Path, ) -> GitResult:
+    def _update( self, repo: Path, branch: str | None = None ) -> GitResult:
         result = self.git_fn(
             "fetch",
             "--prune",
@@ -174,7 +176,7 @@ class GitCache:
             result = self.git_fn(
                 "reset",
                 "--hard",
-                "origin/HEAD",
+                f"origin/{branch or 'main'}",
                 cwd=repo,
             )
 
@@ -207,7 +209,8 @@ class GitCache:
         return FileLock(str(lock_path)) # type: ignore
 
     def git_hub_url_to_path(self, ghu: GitHubUrl, load_git: bool = False) -> tuple[Path, bool]:
-        repo_dir, ok = self.get_repository_dir(ghu.repository_url, load_git=load_git)
+        branch = ghu.branch if ghu.branch not in (None, "main") else None
+        repo_dir, ok = self.get_repository_dir(ghu.repository_url, load_git=load_git, branch=branch)
         final_path = repo_dir 
         if ghu.relative_path is not None:
             final_path = repo_dir / ghu.relative_path
@@ -215,8 +218,9 @@ class GitCache:
             return final_path, True
         return final_path, False
 
-    def get_repository_dir( self, url: str, load_git: bool) -> tuple[Path, bool]:
-        target_path = self._repo_dir(url)
+    def get_repository_dir( self, url: str, load_git: bool, branch: str | None = None) -> tuple[Path, bool]:
+        target_path = self._repo_dir(url, branch)
+        cache_key = url if branch is None else f"{url}#branch={branch}"
         if not load_git:
             if target_path.exists():
                 return target_path, True
@@ -227,14 +231,14 @@ class GitCache:
                 return target_path, True
             return target_path, False
 
-        if url in self.avoid:
+        if cache_key in self.avoid:
             if target_path.exists():
                 logger.debug(f"Skipping update for {url} due to previous failure. Using old content.")
                 return target_path, True
             logger.debug(f"Skipping update for {url} due to previous failure. Directory missing.")
             return target_path, False
 
-        if url in self.updated:
+        if cache_key in self.updated:
             return target_path, True
 
         if (
@@ -246,7 +250,7 @@ class GitCache:
             # be updating the repository while this instance opens it.
             with self._acquire_lock(self._lock_path(target_path)):
                 if self._is_valid_repo(target_path) and not self._is_expired(target_path):
-                    self.updated[url] = True
+                    self.updated[cache_key] = True
                     return target_path, True
 
         if not has_internet(1):
@@ -263,7 +267,7 @@ class GitCache:
         lock_path = self._lock_path(target_path)
 
         with self._acquire_lock(lock_path):
-            if url in self.updated:
+            if cache_key in self.updated:
                 return target_path, True
 
             if target_path.exists() and not self._is_valid_repo(target_path):
@@ -274,18 +278,18 @@ class GitCache:
             if not target_path.exists():
                 logger.info( _GIT_CACHE_CLONING.t().format(url=url) )
 
-                result = self._clone( url, target_path )
+                result = self._clone(url, target_path) if branch is None else self._clone(url, target_path, branch)
 
                 if result.ok:
                     self._mark_updated(target_path)
-                    self.updated[url] = True
+                    self.updated[cache_key] = True
                     return target_path, True
 
                 logger.warning( _GIT_CACHE_CLONE_FAILED.t() )
 
                 logger.debug(result.stderr)
 
-                self.avoid[url] = True
+                self.avoid[cache_key] = True
 
                 return target_path, False
 
@@ -299,17 +303,17 @@ class GitCache:
 
             if need_update:
                 logger.info( _GIT_CACHE_UPDATING.t().format(url=url) )
-                result = self._update( target_path )
+                result = self._update(target_path) if branch is None else self._update(target_path, branch)
 
                 if result.ok:
                     self._mark_updated( target_path )
-                    self.updated[url] = True
+                    self.updated[cache_key] = True
                 else:
                     logger.warning( _GIT_CACHE_UPDATE_FAILED_UPDATE.t().format(url=url) )
                     logger.debug( result.stderr )
-                    self.avoid[url] = True
+                    self.avoid[cache_key] = True
 
             else:
-                self.updated[url] = True
+                self.updated[cache_key] = True
 
             return target_path, True

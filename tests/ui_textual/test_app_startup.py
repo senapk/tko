@@ -10,6 +10,7 @@ from pytest import MonkeyPatch
 from tko.config.settings import Settings
 from tko.repository.repository import Repository
 from tko.ui_textual.app import TaskTreeView, TkoApp
+from tko.ui_textual.dialogs import TextInputDialog
 
 
 def test_initial_screen_rebuilds_tree_at_most_three_times(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
@@ -33,3 +34,20 @@ def test_initial_screen_rebuilds_tree_at_most_three_times(tmp_path: Path, monkey
     asyncio.run(exercise())
 
     assert 1 <= len(calls) <= 3
+
+
+def test_r_opens_draft_dialog_and_is_visible_in_footer(tmp_path: Path) -> None:
+    settings: Settings = Settings(tmp_path / "settings")
+    repo: Repository = Repository(tmp_path, settings.rs, None, recursive_search=False)
+
+    async def exercise() -> None:
+        app: TkoApp = TkoApp(settings, repo, None)
+        async with app.run_test() as pilot:
+            binding = app.active_bindings["r"].binding
+            assert binding.action == "create_draft"
+            assert binding.show is True
+            assert binding.description == "Rascunho"
+            await pilot.press("r")
+            assert isinstance(app.screen, TextInputDialog)
+
+    asyncio.run(exercise())

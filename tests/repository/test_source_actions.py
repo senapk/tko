@@ -174,7 +174,7 @@ def test_git_url_context_is_preserved_without_new_string_classifier(monkeypatch:
 
 def test_linked_workspace_blocks_source_mutations(tmp_path: Path) -> None:
     repo = make_repo(tmp_path)
-    repo.data.link = ProfileLink(uri="profile.toml")
+    repo.data.link = ProfileLink(uri="https://github.com/example/course")
     actions = SourceActions(make_settings(), repo)
 
     assert actions.add_source("disc", "README.md") is False

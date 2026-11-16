@@ -74,7 +74,8 @@ def test_init_passes_profile_to_repository_starter(monkeypatch: MonkeyPatch, tmp
 
     monkeypatch.setattr("tko.repository.repository_starter.RepositoryStarter", DummyStarter)
 
-    result = runner.invoke(app, ["init", "--profile", "profile.toml"], obj=ctx)
+    url = "https://github.com/example/course"
+    result = runner.invoke(app, ["init", "--profile", url], obj=ctx)
 
     assert result.exit_code == 0
-    assert captured == {"profile_uri": "profile.toml", "skip_add_remote": False}
+    assert captured == {"profile_uri": url, "skip_add_remote": False}

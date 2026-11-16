@@ -21,7 +21,7 @@ def repo_init(
     ctx: typer.Context,
     language: str | None = typer.Option(None, "--language", "-l"),
     skip: bool = typer.Option(False, "--skip-sources", "-s"),
-    profile: str | None = typer.Option(None, "--profile"),
+    profile: str | None = typer.Option(None, "--profile", help="GitHub URL of the professor's TKO repository"),
 ) -> None:
     from tko.repository.repository_starter import RepositoryStarter
 

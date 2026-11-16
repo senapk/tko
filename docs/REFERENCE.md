@@ -36,7 +36,7 @@ do TKO, fora do repositório. O comando é atualizado junto com o pacote TKO.
 ```bash
 tko repo init --language py
 tko repo init --skip-sources
-tko repo init --profile URL_DO_PERFIL
+tko repo init --profile URL_DO_REPOSITORIO_DO_PROFESSOR
 tko repo source add course URL_DO_INDICE
 tko open
 tko run [ARQUIVOS_OU_DIRETORIOS...] --language py --side
@@ -141,11 +141,21 @@ tko repo source add python python/README.md --authoring
 tko repo source set python --uri novo/README.md --authoring
 tko repo source set python --authoring
 tko repo source remove python
-tko repo profile link URL_DO_PERFIL
+tko repo profile link URL_DO_REPOSITORIO_DO_PROFESSOR
 tko repo profile status
 tko repo profile update
 tko repo profile unlink
 ```
+
+O professor publica um repositório TKO com `.tko/repository.toml`. Ao usar
+`--profile` ou `repo profile link` com a URL GitHub desse repositório, o aluno
+mantém `labs` como fonte local de autoria. O índice de autoria do professor
+passa a ser a fonte `prof`; outras fontes Git do professor são copiadas com
+seus rótulos. Outras fontes locais são ignoradas. Os rótulos `labs` e `prof`
+são reservados. O vínculo lê apenas a configuração do professor, sem seguir
+vínculos declarados nela. Nome, linguagem, fontes e auditoria são atualizados
+automaticamente após 60 minutos ou por `repo profile update`; flags, tarefa
+selecionada e estado local do aluno são preservados.
 
 `repo source set` exige `--uri`, `--authoring` ou ambos. As alterações são validadas
 juntas antes de salvar. Fontes controladas por um perfil vinculado não podem

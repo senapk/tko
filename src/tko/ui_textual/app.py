@@ -91,14 +91,14 @@ class HelpScreen(ModalScreen[None]):
             "/ buscar  •  f fixar  •  b baixar  •  1/2 tarefas  •  3/4/5/6 painel\n"
             "Gráfico: 4 alterna eixo X • PgUp execuções • PgDn tempo (min)\n"
             "Quests: PgUp barras • PgDn tabela semanal\n"
-            "Tab alternar painel  •  [/] expandir/compactar tudo  •  R recarregar  •  q sair\n\n"
+            "Tab alternar painel  •  [/] expandir/compactar tudo  •  r rascunho  •  R recarregar  •  q sair\n\n"
             "Pressione Esc para fechar."
             if self.portuguese
             else "↑/↓ navigate  •  ←/→ expand/collapse  •  Enter open/run\n"
             "/ search  •  f pin  •  b download  •  1/2 tasks  •  3/4/5/6 panel\n"
             "Graph: 4 switches X axis • PgUp executions • PgDn time (min)\n"
             "Quests: PgUp bars • PgDn weekly table\n"
-            "Tab switch panel  •  [/] expand/collapse all  •  R reload  •  q quit\n\n"
+            "Tab switch panel  •  [/] expand/collapse all  •  r draft  •  R reload  •  q quit\n\n"
             "Press Esc to close."
         )
         if self.review:
@@ -277,6 +277,7 @@ class TkoApp(App[Callable[[], None] | ReviewNavigation | ReviewTarget | None]):
         Binding(GuiKeys.panel_skills, "show_skills", "Trilhas", show=False),
         Binding(GuiKeys.self_evaluate, "self_evaluate", "Avaliar"),
         Binding(GuiKeys.down_task, "download", "Baixar"),
+        Binding(GuiKeys.create_draft, "create_draft", "Rascunho"),
         Binding(GuiKeys.pin, "toggle_pin", "Fixar"),
         Binding("delete", "delete_task", "Excluir"),
         Binding("shift+delete", "delete_task_without_confirmation", "Excluir sem confirmação", show=False),
@@ -364,6 +365,7 @@ class TkoApp(App[Callable[[], None] | ReviewNavigation | ReviewTarget | None]):
             Binding(GuiKeys.panel_skills, "show_skills", self._t("Trilhas", "Skills"), show=False),
             Binding(GuiKeys.self_evaluate, "self_evaluate", self._t("Avaliar", "Evaluate")),
             Binding(GuiKeys.down_task, "download", self._t("Baixar", "Download")),
+            Binding(GuiKeys.create_draft, "create_draft", self._t("Rascunho", "Draft")),
             Binding(GuiKeys.pin, "toggle_pin", self._t("Fixar", "Pin")),
             Binding("delete", "delete_task", self._t("Excluir", "Delete")),
             Binding("shift+delete", "delete_task_without_confirmation", self._t("Excluir sem confirmação", "Delete without confirmation"), show=False),
@@ -1060,6 +1062,9 @@ class TkoApp(App[Callable[[], None] | ReviewNavigation | ReviewTarget | None]):
             ),
             self._create_draft,
         )
+
+    def action_create_draft(self) -> None:
+        self._ask_draft_title()
 
     def _create_draft(self, title: str | None) -> None:
         if not title:

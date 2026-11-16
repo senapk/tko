@@ -19,6 +19,7 @@ class GitCacheProbe(GitCache):
     def public_repo_dir(self, url: str) -> Path:
         return self._repo_dir(url)
 
+
     def public_lock_path(self, repo_path: Path) -> Path:
         return self._lock_path(repo_path)
 
@@ -33,6 +34,46 @@ class GitCacheProbe(GitCache):
 
     def public_is_valid_repo(self, repo: Path) -> bool:
         return self._is_valid_repo(repo)
+
+
+def test_branch_cache_uses_separate_checkout(monkeypatch: MonkeyPatch, tmp_path: Path) -> None:
+    cache = GitCache(tmp_path)
+    monkeypatch.setattr(cache, "_acquire_lock", no_lock)
+    monkeypatch.setattr("tko.repository.git_cache.has_internet", lambda timeout=1: True)
+    calls: list[str] = []
+
+    def fake_clone(url: str, path: Path, branch: str | None = None) -> GitResult:
+        _ = url
+        calls.append(branch or "default")
+        path.mkdir(parents=True)
+        (path / ".git").mkdir()
+        return GitResult(ok=True)
+
+    monkeypatch.setattr(cache, "_clone", fake_clone)
+    default_path, default_ok = cache.get_repository_dir("https://github.com/example/course", load_git=True)
+    branch_path, branch_ok = cache.get_repository_dir("https://github.com/example/course", load_git=True, branch="2026")
+    assert default_ok and branch_ok
+    assert default_path != branch_path
+    assert calls == ["default", "2026"]
+
+
+def test_branch_clone_and_update_use_selected_ref(tmp_path: Path) -> None:
+    cache = GitCache(tmp_path)
+    commands: list[tuple[str, ...]] = []
+
+    def record_git(*args: str, cwd: Path | None = None) -> GitResult:
+        _ = cwd
+        commands.append(args)
+        return GitResult(ok=True)
+
+    cache.git_fn = record_git
+    repo = tmp_path / "branch"
+    assert cache._clone("https://github.com/example/course", repo, "2026").ok
+    assert "--branch" in commands[0]
+    assert commands[0][commands[0].index("--branch") + 1] == "2026"
+    commands.clear()
+    assert cache._update(repo, "2026").ok
+    assert ("reset", "--hard", "origin/2026") in commands
 
 
 def no_lock(path: Path):
