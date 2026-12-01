@@ -240,6 +240,7 @@ def test_audit_preview_render_first_file_outputs_content(monkeypatch: MonkeyPatc
     assert result.exit_code == 0
     assert "\033[33mElapsed=" in result.output
     assert "Elapsed=" in result.output
+    assert "Versão=\033[32m1/1" in result.output
     assert str(snapshot) in result.output
     assert "print('ok')" in result.output
 
@@ -265,6 +266,7 @@ def test_audit_preview_elapsed_ignores_unpack_index_prefix(monkeypatch: MonkeyPa
 
     assert result.exit_code == 0
     assert "Elapsed=\033[32m00:01:00" in result.output
+    assert "Versão=\033[32m2/2" in result.output
 
 
 def test_audit_preview_invokes_fzf_with_numbered_files(monkeypatch: MonkeyPatch, tmp_path: Path) -> None:

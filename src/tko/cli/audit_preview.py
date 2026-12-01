@@ -237,6 +237,7 @@ def render_audit_preview(index_file: Path, preview_index: int, mode: str) -> Non
     elapsed = _format_elapsed(current, previous)
 
     _write(
+        f"{yellow}Versão={green}{preview_index}/{len(files)} | "
         f"{yellow}Elapsed={green}{elapsed}{yellow} | Mode={green}{mode}"
         f"{yellow} | Shortcuts={green}{shortcuts}{reset}"
     )

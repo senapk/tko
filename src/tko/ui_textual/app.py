@@ -91,6 +91,7 @@ class HelpScreen(ModalScreen[None]):
             "/ buscar  •  f fixar  •  b baixar  •  1/2 tarefas  •  3/4/5/6 painel\n"
             "Gráfico: 4 alterna eixo X • PgUp execuções • PgDn tempo (min)\n"
             "Quests: PgUp barras • PgDn tabela semanal\n"
+            "V versões da tarefa\n"
             "Tab alternar painel  •  [/] expandir/compactar tudo  •  r rascunho  •  R recarregar  •  q sair\n\n"
             "Pressione Esc para fechar."
             if self.portuguese
@@ -98,6 +99,7 @@ class HelpScreen(ModalScreen[None]):
             "/ search  •  f pin  •  b download  •  1/2 tasks  •  3/4/5/6 panel\n"
             "Graph: 4 switches X axis • PgUp executions • PgDn time (min)\n"
             "Quests: PgUp bars • PgDn weekly table\n"
+            "V task versions\n"
             "Tab switch panel  •  [/] expand/collapse all  •  r draft  •  R reload  •  q quit\n\n"
             "Press Esc to close."
         )
@@ -284,6 +286,7 @@ class TkoApp(App[Callable[[], None] | ReviewNavigation | ReviewTarget | None]):
         Binding(GuiKeys.expand_all, "expand_all", "Expandir", show=False),
         Binding(GuiKeys.collapse_all, "collapse_all", "Compactar", show=False),
         Binding(GuiKeys.reload_game, "reload", "Recarregar"),
+        Binding(GuiKeys.unfold_patch, "open_versions", "Versões", show=False),
         Binding(GuiKeys.show_duration, "toggle_time", "Tempo"),
         Binding(GuiKeys.set_lang_drafts, "choose_language", "Linguagem"),
         Binding(GuiKeys.palette, "palette", "Ações"),
@@ -375,6 +378,7 @@ class TkoApp(App[Callable[[], None] | ReviewNavigation | ReviewTarget | None]):
             Binding(GuiKeys.set_lang_drafts, "choose_language", self._t("Linguagem", "Programming")),
             Binding(GuiKeys.palette, "palette", self._t("Paleta", "Palette")),
             Binding(GuiKeys.reload_game, "reload", self._t("Recarregar", "Reload")),
+            Binding(GuiKeys.unfold_patch, "open_versions", self._t("Versões", "Versions"), show=False),
             Binding(GuiKeys.show_duration, "toggle_time", self._t("Tempo", "Time")),
             Binding("less_than_sign", "panel_smaller", "\u00a0", key_display="<", tooltip=self._t("Diminuir painel", "Shrink panel")),
             Binding("greater_than_sign", "panel_larger", "\u00a0", key_display=">", tooltip=self._t("Aumentar painel", "Grow panel")),
@@ -1097,6 +1101,9 @@ class TkoApp(App[Callable[[], None] | ReviewNavigation | ReviewTarget | None]):
         fix_readme(index=index, base_dirs=[folder], verbose=False, load_titles=True, yes=True)
         self.action_reload()
         self.notify(f"Rascunho criado em {destination}.")
+
+    def action_open_versions(self) -> None:
+        self._open_versions()
 
     def _open_versions(self) -> None:
         task = self._selected_item()
