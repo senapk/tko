@@ -2,7 +2,9 @@ from datetime import datetime, timedelta
 from pathlib import Path
 import time
 
-from tko.logger.file_monitor import FileMonitor
+from watchdog.events import FileModifiedEvent
+
+from tko.logger.file_monitor import FileActionObserver, FileMonitor, _EventManipulator
 
 
 class _TestFileMonitor(FileMonitor):
@@ -61,3 +63,15 @@ def test_file_monitor_stops_without_waiting_for_poll_interval(tmp_path: Path) ->
     monitor.stop()
 
     assert time.monotonic() - start < 0.3
+
+
+def test_event_manipulator_logs_changes_in_subdirectories(tmp_path: Path) -> None:
+    # With watchdog 7, "*" alone matches only files at the top of the watched folder
+    observer = FileActionObserver(interval_seconds=1, on_flush_events=lambda _changed: None)
+    handler = _EventManipulator([observer], ignore_patterns=FileMonitor.ignore_patterns)
+
+    solver = tmp_path / "disc" / "task01" / "solver.py"
+    handler.dispatch(FileModifiedEvent(str(solver)))
+    handler.dispatch(FileModifiedEvent(str(tmp_path / "disc" / "task01" / "out.tmp")))
+
+    assert list(observer.change_log) == [solver]

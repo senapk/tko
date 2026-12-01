@@ -18,9 +18,11 @@ class FileActionObserver:
 
 class _EventManipulator(PatternMatchingEventHandler):
     def __init__( self, file_action_observers: list[FileActionObserver], ignore_patterns: list[str]) -> None:
+        # watchdog 7 matches "*" and "*.tmp" only at the top of the watched
+        # directory, so every pattern also gets a "**/" form
         super().__init__(
-            patterns=["*"],
-            ignore_patterns=ignore_patterns,
+            patterns=["*", "**/*"],
+            ignore_patterns=ignore_patterns + ["**/" + p for p in ignore_patterns],
             ignore_directories=True,
             case_sensitive=False
         )
